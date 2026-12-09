@@ -53,7 +53,7 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
           <div className="inline-block -rotate-2 rounded-2xl border-2 border-line bg-white px-4 py-2 text-[15px] font-bold">
             おつかれさま！今日もいっしょにがんばろう
           </div>
-          <h1 className="mt-3 text-[40px] font-black text-brand">{fyLabel(fy)} の進みぐあい</h1>
+          <h1 className="mt-3 text-[40px] font-black text-brand">{fyLabel(fy)}の進み具合</h1>
         </div>
         <div className="flex gap-1.5 rounded-full border-2 border-line bg-white p-1.5">
           {fyOptions.map((y) => (
