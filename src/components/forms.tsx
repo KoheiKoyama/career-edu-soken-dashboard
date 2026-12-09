@@ -50,7 +50,7 @@ export function ContactFields({ c }: { c?: Contact }) {
         <Field label="在籍状況 *"><Select name="status" options={CONTACT_STATUSES} defaultValue={c?.status ?? "在籍"} required /></Field>
         <Field label="メールアドレス"><input name="email" type="email" defaultValue={c?.email ?? ""} className={inputCls} /></Field>
         <Field label="電話番号"><input name="phone" defaultValue={c?.phone ?? ""} className={inputCls} /></Field>
-        <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-700"><input type="checkbox" name="isPrimary" defaultChecked={c?.isPrimary} /> 主担当（窓口）</label>
+        <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink-2"><input type="checkbox" name="isPrimary" defaultChecked={c?.isPrimary} /> 主担当（窓口）</label>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={c?.memo ?? ""} className={inputCls} /></Field>
       </div>
       <div className="mt-3"><Button>{c ? "保存" : "追加"}</Button></div>
@@ -80,7 +80,7 @@ export function OpportunityFields({ o, users, me, engagements, stageOverride }: 
         <Field label="失注・保留理由（失注・保留のとき必須）" wide><textarea name="lostReason" rows={2} defaultValue={o?.lostReason ?? ""} className={inputCls} /></Field>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={o?.memo ?? ""} className={inputCls} /></Field>
       </div>
-      <p className="mt-2 text-xs text-slate-500">金額は「利用人数 × 単価 × 契約月数」で自動計算されます。ステージを受注にすると Engagement が自動で作られます。</p>
+      <p className="mt-2 text-xs text-muted">金額は「利用人数 × 単価 × 契約月数」で自動計算されます。ステージを受注にすると Engagement が自動で作られます。</p>
       <div className="mt-3"><Button>{o ? "保存" : "追加"}</Button></div>
     </>
   );
@@ -101,7 +101,7 @@ export function EngagementFields({ e, users }: { e: Engagement; users: User[] })
         <Field label="解約理由（更新しなかった場合）" wide><textarea name="churnReason" rows={2} defaultValue={e.churnReason ?? ""} className={inputCls} /></Field>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={e.memo ?? ""} className={inputCls} /></Field>
       </div>
-      <p className="mt-2 text-xs text-slate-500">契約月数や開始日を変えた場合は、契約終了日を空欄にして保存すると再計算されます。</p>
+      <p className="mt-2 text-xs text-muted">契約月数や開始日を変えた場合は、契約終了日を空欄にして保存すると再計算されます。</p>
       <div className="mt-3"><Button>保存</Button></div>
     </>
   );

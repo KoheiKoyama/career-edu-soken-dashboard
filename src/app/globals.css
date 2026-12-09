@@ -1,5 +1,39 @@
 @import "tailwindcss";
 
+/* 配色：ミント×ディープグリーン（キャリタンAIのトーンに合わせる） */
+@theme {
+  --font-sans: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+  --color-brand: #17694f;
+  --color-brand-dark: #0e4a37;
+  --color-ink: #17352b;
+  --color-ink-2: #2e5446;
+  --color-muted: #5b6f66;
+  --color-line: #d5ebdf;
+  --color-dash: #e3f0e8;
+  --color-bg: #f1faf5;
+  --color-track: #eef5f1;
+  --color-mint: #bdebd7;
+  --color-mint-mid: #5cc39c;
+  --color-mint-soft: #ddf3ea;
+  --color-mint-border: #9ed8bf;
+  --color-coral: #f6b9a9;
+  --color-coral-soft: #fce4de;
+  --color-coral-ink: #9e3a24;
+  --color-alert: #c2533a;
+  --color-sun: #f2d36b;
+  --color-sun-soft: #fff8dd;
+  --color-sun-ink: #7a5600;
+  --color-sky-soft: #e0f1fa;
+  --color-sky-ink: #1d5f78;
+  --color-teal-soft: #d8f0f4;
+  --color-teal-ink: #1c5e68;
+}
+
 :root { color-scheme: light; }
-body { background: #f6f7f9; color: #0f172a; }
+body {
+  color: var(--color-ink);
+  background-color: var(--color-bg);
+  background-image: linear-gradient(#ddefe5 1px, transparent 1px), linear-gradient(90deg, #ddefe5 1px, transparent 1px);
+  background-size: 28px 28px;
+}
 details > summary::-webkit-details-marker { display: none; }

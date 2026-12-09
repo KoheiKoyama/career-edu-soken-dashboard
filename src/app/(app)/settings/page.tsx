@@ -19,15 +19,15 @@ export default async function SettingsPage() {
   const fy = fiscalYearOf(todayJST());
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">設定</h1>
+    <div className="flex flex-col gap-5">
+      <h1 className="text-[40px] font-black text-brand">設定</h1>
 
       <Card title="年度目標（契約人数）">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-normal">年度</th><th className="py-1 text-right font-normal">目標契約人数</th><th className="py-1 text-right font-normal">目標金額（将来用）</th></tr></thead>
+          <thead className="text-left text-xs text-muted"><tr><th className="py-1 font-bold">年度</th><th className="py-1 text-right font-bold">目標契約人数</th><th className="py-1 text-right font-bold">目標金額（将来用）</th></tr></thead>
           <tbody className="tabular-nums">
             {ts.map((t) => (
-              <tr key={t.id} className="border-t border-slate-100">
+              <tr key={t.id} className="border-t border-dash">
                 <td className="py-1.5">{fyLabel(t.fiscalYear)}</td><td className="py-1.5 text-right">{people(t.targetSeats)}</td><td className="py-1.5 text-right">{t.targetAmount ? yen(t.targetAmount) : "—"}</td>
               </tr>
             ))}
@@ -50,18 +50,18 @@ export default async function SettingsPage() {
       </Card>
 
       <Card title="ユーザー">
-        <p className="mb-2 text-xs text-slate-500">ここに登録された有効なユーザーだけが、Googleアカウントでログインできます。</p>
+        <p className="mb-2 text-xs text-muted">ここに登録された有効なユーザーだけが、Googleアカウントでログインできます。</p>
         <ul className="divide-y divide-slate-100">
           {users.map((u) => (
             <li key={u.id} className="py-2">
               <div className="flex items-center gap-3 text-sm">
                 <span className="font-medium">{u.name}</span>
-                <span className="text-slate-500">{u.email}</span>
-                <span className="rounded bg-slate-100 px-1.5 text-xs">{u.role}</span>
-                {!u.active && <span className="rounded bg-red-50 px-1.5 text-xs text-red-700">無効</span>}
+                <span className="text-muted">{u.email}</span>
+                <span className="rounded-full bg-mint-soft px-2.5 py-0.5 text-xs font-bold text-brand">{u.role}</span>
+                {!u.active && <span className="rounded-full bg-coral-soft px-2.5 py-0.5 text-xs font-bold text-coral-ink">無効</span>}
               </div>
               {editable && (
-                <Disclosure label="編集">
+                <Disclosure label="編集" variant="text">
                   <ActionForm action={upsertUser}>
                     <UserFields id={u.id} name={u.name} email={u.email} role={u.role} active={u.active} />
                   </ActionForm>
@@ -83,7 +83,7 @@ export default async function SettingsPage() {
 
       {editable && (
         <Card title="自動処理">
-          <p className="text-sm text-slate-600">毎朝6時に、契約終了日を過ぎた契約を「契約終了」にし、契約終了の6か月前になった契約の更新案件を作ります。トップ画面を開いたときにも同じ処理が動きます。</p>
+          <p className="text-sm text-muted">毎朝6時に、契約終了日を過ぎた契約を「契約終了」にし、契約終了の6か月前になった契約の更新案件を作ります。トップ画面を開いたときにも同じ処理が動きます。</p>
           <ActionForm action={runJobsNow} className="mt-2"><Button variant="ghost">今すぐ実行</Button></ActionForm>
         </Card>
       )}

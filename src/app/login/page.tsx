@@ -7,11 +7,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 text-center">
-        <h1 className="text-lg font-semibold">営業管理ダッシュボード</h1>
-        <p className="mt-2 text-sm text-slate-500">社内メンバーのGoogleアカウントでログインしてください。</p>
+      <div className="relative w-full max-w-sm rounded-[28px] border-2 border-line bg-white p-8 text-center shadow-[0_6px_0_#D5EBDF]">
+        <div className="absolute -top-4 left-1/2 -translate-x-1/2 -rotate-2 whitespace-nowrap rounded-full bg-coral px-3.5 py-1.5 text-sm font-black text-[#6A2414]">おかえりなさい！</div>
+        <h1 className="mt-2 text-2xl font-black text-brand">営業ダッシュボード</h1>
+        <p className="mt-2 text-sm text-muted">社内メンバーのGoogleアカウントでログインしてください。</p>
         {error && (
-          <p className="mt-4 rounded bg-red-50 p-2 text-sm text-red-700">
+          <p className="mt-4 rounded-2xl bg-coral-soft p-3 text-sm font-bold text-coral-ink">
             このアカウントはログインできません。管理者にユーザー登録を依頼してください。
           </p>
         )}
@@ -22,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             await signIn("google", { redirectTo: "/" });
           }}
         >
-          <button className="w-full rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+          <button className="w-full rounded-full bg-brand px-4 py-2.5 text-sm font-black text-white shadow-[0_4px_0_#0E4A37] hover:bg-brand-dark">
             Googleでログイン
           </button>
         </form>

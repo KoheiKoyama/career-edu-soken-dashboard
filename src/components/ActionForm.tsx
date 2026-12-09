@@ -43,7 +43,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, confir
       <fieldset disabled={pending} className="contents">
         {children}
       </fieldset>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm font-bold text-alert">{error}</p>}
     </form>
   );
 }
@@ -86,7 +86,7 @@ export function AutoSubmitSelect({
           </option>
         ))}
       </select>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs font-bold text-alert">{error}</p>}
     </div>
   );
 }

@@ -11,8 +11,8 @@ export default async function NewAccountPage() {
   if (!canEdit(me)) redirect("/");
   const users = await listUsers();
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">アカウントを追加</h1>
+    <div className="flex flex-col gap-5">
+      <h1 className="text-[40px] font-black text-brand">アカウントを追加</h1>
       <Card>
         <ActionForm action={createAccount}>
           <AccountFields users={users} me={me} />

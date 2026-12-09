@@ -18,6 +18,8 @@ import {
 import { addMonths, monthStart, todayJST } from "./dates";
 import { BINARY_THRESHOLD, OPP_OPEN_STAGES, OPP_STAGES, ENG_STATUSES } from "./options";
 
+export const isOpenOpp = (o: Opportunity) => (OPP_OPEN_STAGES as string[]).includes(o.stage);
+
 export async function listUsers(): Promise<User[]> {
   return db.select().from(users).orderBy(asc(users.createdAt));
 }
@@ -29,9 +31,11 @@ export function userName(list: User[], id: string | null | undefined): string {
 
 const isOpen = (o: Opportunity) => (OPP_OPEN_STAGES as string[]).includes(o.stage);
 
-type Sum = { count: number; amount: number; seats: number };
-const sum = (rows: { amount: number; seats: number }[]): Sum => ({
+/** 件数・学校数（重複なし）・人数・金額の合計 */
+export type Sum = { count: number; schools: number; amount: number; seats: number };
+export const sum = (rows: { amount: number; seats: number; accountId: string }[]): Sum => ({
   count: rows.length,
+  schools: new Set(rows.map((r) => r.accountId)).size,
   amount: rows.reduce((a, r) => a + r.amount, 0),
   seats: rows.reduce((a, r) => a + r.seats, 0),
 });
@@ -43,7 +47,7 @@ export async function loadDashboard(fy: number) {
     db.select().from(engagements),
     db.select().from(targets).where(eq(targets.fiscalYear, fy)),
     listUsers(),
-    db.select().from(stageHistory).orderBy(desc(stageHistory.changedAt)).limit(2000),
+    db.select().from(stageHistory).where(eq(stageHistory.field, "ステージ")).orderBy(desc(stageHistory.changedAt)),
   ]);
 
   const fyOpps = opps.filter((o) => o.fiscalYear === fy);
@@ -53,16 +57,35 @@ export async function loadDashboard(fy: number) {
   const binary = sum(binaryRows);
   const all = sum(allRows);
   const firm = { amount: won.amount + binary.amount, seats: won.seats + binary.seats };
+  const currentEngs = engs.filter((e) => e.startDate <= today && today <= e.endDate && e.status !== "契約終了");
   const upsellBinary = sum(binaryRows.filter((o) => o.type === "アップセル"));
   const upsellAll = sum(allRows.filter((o) => o.type === "アップセル"));
 
   const targetSeats = target[0]?.targetSeats ?? null;
 
-  const current = engs.filter((e) => e.startDate <= today && today <= e.endDate && e.status !== "契約終了");
-  const currentSeats = current.reduce((a, e) => a + e.seats, 0);
-  const currentActive = current.reduce((a, e) => a + (e.activeUsers ?? 0), 0);
+  const current = sum(currentEngs);
+  const currentActive = currentEngs.reduce((a, e) => a + (e.activeUsers ?? 0), 0);
 
-  const byStage = OPP_STAGES.map((s) => ({ stage: s, ...sum(fyOpps.filter((o) => o.stage === s)) }));
+  // Opportunity のステージ別（ファネル）。
+  // 商談済み（累計）＝ 商談済み・受注・失注、および一度「商談済み」を通ってから保留になった案件。
+  // 検討中 ＝ 商談済み（累計）から受注・失注を除いた案件。
+  const metIds = new Set(
+    hist.filter((h) => h.targetType === "Opportunity" && h.field === "ステージ" && h.after === "商談済み").map((h) => h.targetId),
+  );
+  const at = (st: string) => fyOpps.filter((o) => o.stage === st);
+  const metCumulative = fyOpps.filter(
+    (o) => o.stage === "商談済み" || o.stage === "受注" || o.stage === "失注" || (o.stage === "保留" && metIds.has(o.id)),
+  );
+  const considering = metCumulative.filter((o) => o.stage !== "受注" && o.stage !== "失注");
+  const byStage = [
+    { stage: "リード", ...sum(at("リード")) },
+    { stage: "商談予定済み", ...sum(at("商談予定済み")) },
+    { stage: "商談済み（累計）", ...sum(metCumulative) },
+    { stage: "検討中", ...sum(considering) },
+    { stage: "受注", ...sum(at("受注")) },
+    { stage: "失注", ...sum(at("失注")) },
+    { stage: "保留", ...sum(at("保留")) },
+  ];
   const byStatus = ENG_STATUSES.map((s) => ({ status: s, ...sum(engs.filter((e) => e.status === s)) }));
 
   const ms = monthStart(today);
@@ -90,7 +113,7 @@ export async function loadDashboard(fy: number) {
     upsellBinary,
     upsellAll,
     targetSeats,
-    currentSeats,
+    current,
     currentActive,
     byStage,
     byStatus,
@@ -111,6 +134,7 @@ export type AccountRow = Account & {
   nextAction: NextAction | null;
   openActionCount: number;
   openAmount: number;
+  openSeats: number;
   needsAction: boolean;
   overdue: boolean;
   focusExpired: boolean;
@@ -146,6 +170,7 @@ export async function loadAccountRows(): Promise<AccountRow[]> {
       nextAction: an[0] ?? null,
       openActionCount: an.length,
       openAmount: ao.filter(isOpen).reduce((s, o) => s + o.amount, 0),
+      openSeats: ao.filter(isOpen).reduce((s, o) => s + o.seats, 0),
       needsAction: inProgress && an.length === 0,
       overdue: an.some((n) => n.dueDate < today),
       focusExpired: a.focus && !!a.focusDue && a.focusDue < today,

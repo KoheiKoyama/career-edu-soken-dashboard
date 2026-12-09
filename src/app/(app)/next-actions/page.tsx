@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { accounts, nextActions } from "@/db/schema";
 import { completeNextAction } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
-import { AccountLink, Card, Empty, StageBadge, Warn, inputCls, filterCls } from "@/components/ui";
+import { AccountLink, Card, Empty, Person, StageBadge, Sub, Warn, checkCircleCls, filterCls } from "@/components/ui";
 import { daysBetween, formatDate, todayJST } from "@/lib/dates";
 import { listUsers, loadAccountRows, userName } from "@/lib/queries";
 import { canEdit, requireUser } from "@/lib/session";
@@ -24,79 +24,81 @@ export default async function NextActionsPage({ searchParams }: { searchParams: 
   ]);
   const accName = new Map(accs.map((a) => [a.id, a.name]));
   let list = nas;
-  if (sp.owner) list = list.filter((n) => n.ownerId === sp.owner);
+  if (sp.owner) list = list.filter((x) => x.ownerId === sp.owner);
   if (sp.sort === "owner")
     list = [...list].sort((a, b) => userName(users, a.ownerId).localeCompare(userName(users, b.ownerId), "ja") || a.dueDate.localeCompare(b.dueDate));
   const missing = rows.filter((r) => r.needsAction && (!sp.owner || r.ownerId === sp.owner));
-  const overdue = list.filter((n) => n.dueDate < today).length;
+  const overdue = list.filter((x) => x.dueDate < today).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">ネクストアクション</h1>
-        <form action="/next-actions" className="flex items-center gap-2 text-sm">
-          <select name="owner" defaultValue={sp.owner ?? ""} className={`${filterCls} w-36`}>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="inline-block -rotate-2 rounded-2xl border-2 border-line bg-white px-4 py-2 text-[15px] font-bold">
+            {overdue > 0 ? `期限切れが ${overdue}件あるよ！` : "期限切れはなし、いい調子！"}
+          </div>
+          <h1 className="mt-3 text-[40px] font-black text-brand">ネクストアクション</h1>
+        </div>
+        <form action="/next-actions" className="flex flex-wrap items-center gap-2">
+          <select name="owner" defaultValue={sp.owner ?? ""} className={filterCls}>
             <option value="">担当：すべて</option>
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
-          <select name="sort" defaultValue={sp.sort ?? ""} className={`${filterCls} w-40`}>
+          <select name="sort" defaultValue={sp.sort ?? ""} className={filterCls}>
             <option value="">並び順：期日</option>
             <option value="owner">並び順：担当者→期日</option>
           </select>
-          <button className="rounded bg-slate-800 px-3 py-1.5 text-white">表示</button>
+          <button className="rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-white hover:bg-brand-dark">表示</button>
         </form>
       </div>
 
       {missing.length > 0 && (
-        <Card title={<span className="text-red-700">⚠ ネクストアクション未設定のアカウント（{missing.length}件）</span>}>
+        <section className="rounded-3xl border-2 border-coral bg-coral-soft px-6 py-5">
+          <h2 className="mb-3 text-lg font-black text-coral-ink">ネクストアクション未設定のアカウント<Sub>{missing.length}件</Sub></h2>
           <ul className="flex flex-wrap gap-2 text-sm">
             {missing.map((r) => (
-              <li key={r.id} className="flex items-center gap-1.5 rounded border border-red-200 bg-red-50 px-2 py-1">
-                <AccountLink id={r.id} name={r.name} /><StageBadge stage={r.currentStage} />
-                <span className="text-xs text-slate-500">{userName(users, r.ownerId)}</span>
+              <li key={r.id} className="flex items-center gap-2 rounded-full border-2 border-coral bg-white px-3 py-1.5">
+                <AccountLink id={r.id} name={r.name} />
+                <StageBadge stage={r.currentStage} />
+                <span className="text-xs font-bold text-ink-2">{userName(users, r.ownerId)}</span>
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
 
-      <Card title={<>未完了 {list.length}件{overdue > 0 && <span className="ml-2"><Warn>期限切れ {overdue}件</Warn></span>}</>}>
+      <Card title={<>未完了<Sub>{list.length}件</Sub>{overdue > 0 && <span className="ml-2"><Warn>期限切れ {overdue}件</Warn></span>}</>}>
         {list.length === 0 ? <Empty>未完了のネクストアクションはありません</Empty> : (
-          <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 text-left text-xs text-slate-500">
-              <tr>
-                {editable && <th className="w-10 py-2 font-normal">完了</th>}
-                <th className="py-2 font-normal">期日</th><th className="py-2 font-normal">内容</th>
-                <th className="py-2 font-normal">学校名</th><th className="py-2 font-normal">担当</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((n) => {
-                const late = n.dueDate < today;
-                const diff = daysBetween(today, n.dueDate);
-                return (
-                  <tr key={n.id} className={`border-b border-slate-100 ${late ? "bg-red-50/50" : ""}`}>
-                    {editable && (
-                      <td className="py-2">
-                        <ActionForm action={completeNextAction.bind(null, n.id, n.accountId)}>
-                          <button title="完了にする" className="h-5 w-5 rounded border border-slate-400 hover:border-emerald-600 hover:bg-emerald-50" />
-                        </ActionForm>
-                      </td>
-                    )}
-                    <td className="whitespace-nowrap py-2 tabular-nums">
-                      <span className={late ? "font-semibold text-red-600" : ""}>{formatDate(n.dueDate)}</span>
-                      <span className="ml-1 text-xs text-slate-500">{late ? `${-diff}日超過` : diff === 0 ? "今日" : `あと${diff}日`}</span>
-                    </td>
-                    <td className="py-2">{n.content}{n.source !== "手入力" && <span className="ml-1 rounded bg-sky-50 px-1 text-xs text-sky-700">自動</span>}</td>
-                    <td className="py-2"><AccountLink id={n.accountId} name={accName.get(n.accountId) ?? "?"} /></td>
-                    <td className="py-2 text-slate-600">{userName(users, n.ownerId)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <ul>
+            {list.map((x) => {
+              const diff = daysBetween(today, x.dueDate);
+              const late = diff < 0;
+              return (
+                <li key={x.id} className="flex flex-wrap items-center gap-3.5 border-t-2 border-dashed border-dash py-3">
+                  {editable && (
+                    <ActionForm action={completeNextAction.bind(null, x.id, x.accountId)}>
+                      <button aria-label="完了にする" title="完了にする" className={checkCircleCls} />
+                    </ActionForm>
+                  )}
+                  <span className={`w-36 whitespace-nowrap rounded-full px-3 py-1 text-center text-xs font-black tabular-nums ${late ? "bg-coral-soft text-coral-ink" : diff <= 3 ? "bg-[#FFF3CC] text-sun-ink" : "bg-mint-soft text-brand"}`}>
+                    {formatDate(x.dueDate).slice(5)}・{late ? `${-diff}日超過` : diff === 0 ? "今日" : `あと${diff}日`}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] font-bold">
+                      {x.content}
+                      {x.source !== "手入力" && <span className="ml-1.5 rounded-full bg-sky-soft px-2 py-0.5 text-[11px] font-bold text-sky-ink">自動</span>}
+                    </div>
+                    <AccountLink id={x.accountId} name={accName.get(x.accountId) ?? "?"} />
+                  </div>
+                  <span className="text-sm font-bold text-ink-2"><Person name={userName(users, x.ownerId)} /></span>
+                </li>
+              );
+            })}
+          </ul>
         )}
-        <p className="mt-3 text-xs text-slate-500">追加・編集は各<Link href="/" className="underline">アカウント</Link>の詳細画面から行います。完了にすると、そのアカウントのアクティビティに記録されます。</p>
+        <p className="mt-3 text-xs text-muted">
+          追加・編集は各<Link href="/#accounts" className="font-bold text-brand underline">アカウント</Link>の詳細画面から行います。完了にすると、そのアカウントのアクティビティに記録されます。
+        </p>
       </Card>
     </div>
   );
