@@ -81,7 +81,8 @@ export const opportunities = pgTable(
     seats: integer("seats").notNull(), // 利用人数
     unitPrice: integer("unit_price").notNull(), // 円/人/月（税込）
     months: integer("months").notNull(),
-    amount: bigint("amount", { mode: "number" }).notNull(), // 自動：人数×単価×月数
+    amount: bigint("amount", { mode: "number" }).notNull(), // 自動：案件金額（任意）があればそれ、なければ人数×単価×月数
+    amountOverride: bigint("amount_override", { mode: "number" }), // 案件金額（任意入力）
     expectedCloseDate: date("expected_close_date").notNull(),
     expectedStartDate: date("expected_start_date").notNull(),
     fiscalYear: integer("fiscal_year").notNull(), // 自動：契約開始予定日から
@@ -105,6 +106,7 @@ export const engagements = pgTable(
     unitPrice: integer("unit_price").notNull(),
     months: integer("months").notNull(),
     amount: bigint("amount", { mode: "number" }).notNull(),
+    amountOverride: bigint("amount_override", { mode: "number" }), // 契約金額（任意入力）
     startDate: date("start_date").notNull(),
     endDate: date("end_date").notNull(),
     fiscalYear: integer("fiscal_year").notNull(),

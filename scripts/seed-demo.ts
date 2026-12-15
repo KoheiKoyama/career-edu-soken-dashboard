@@ -41,6 +41,7 @@ async function main() {
     accountId: accs[i].id,
     ownerId: accs[i].ownerId,
     sourceEngagementId: null,
+    amountOverride: null,
     lostReason: null,
     memo: null,
   });

@@ -21,6 +21,11 @@ import {
 
 type Actor = string | null; // users.id（自動処理は null）
 
+/** 金額：任意入力の金額があればそれを正とし、なければ 人数×単価×月数 */
+export function calcAmount(seats: number, unitPrice: number, months: number, override: number | null | undefined): number {
+  return override != null ? override : seats * unitPrice * months;
+}
+
 async function history(
   tx: Tx,
   p: {
@@ -57,6 +62,7 @@ export type OpportunityInput = {
   seats: number;
   unitPrice: number;
   months: number;
+  amountOverride: number | null; // 案件金額（任意）
   expectedCloseDate: string;
   expectedStartDate: string;
   ownerId: string | null;
@@ -72,7 +78,7 @@ function normalizeOpp(input: OpportunityInput) {
   return {
     ...input,
     probability,
-    amount: input.seats * input.unitPrice * input.months,
+    amount: calcAmount(input.seats, input.unitPrice, input.months, input.amountOverride),
     fiscalYear: fiscalYearOf(input.expectedStartDate),
   };
 }
@@ -150,6 +156,7 @@ async function createEngagementFromOpp(tx: Tx, opp: Opportunity, actor: Actor) {
       unitPrice: opp.unitPrice,
       months: opp.months,
       amount: opp.amount,
+      amountOverride: opp.amountOverride,
       startDate: opp.expectedStartDate,
       endDate: contractEndDate(opp.expectedStartDate, opp.months),
       fiscalYear: fiscalYearOf(opp.expectedStartDate),
@@ -177,6 +184,7 @@ export type EngagementInput = {
   seats: number;
   unitPrice: number;
   months: number;
+  amountOverride: number | null; // 契約金額（任意）
   startDate: string;
   endDate: string | null; // 空なら自動計算
   activeUsers: number | null;
@@ -195,7 +203,7 @@ export async function updateEngagement(id: string, input: EngagementInput, actor
       .set({
         ...input,
         endDate,
-        amount: input.seats * input.unitPrice * input.months,
+        amount: calcAmount(input.seats, input.unitPrice, input.months, input.amountOverride),
         fiscalYear: fiscalYearOf(input.startDate),
         updatedAt: new Date(),
         updatedBy: actor,
@@ -235,7 +243,8 @@ async function maybeCreateRenewal(tx: Tx, eng: Engagement, today: string) {
       seats: eng.seats,
       unitPrice: eng.unitPrice,
       months: eng.months,
-      amount: eng.seats * eng.unitPrice * eng.months,
+      amount: calcAmount(eng.seats, eng.unitPrice, eng.months, eng.amountOverride),
+      amountOverride: eng.amountOverride,
       expectedCloseDate: eng.endDate,
       expectedStartDate: start,
       fiscalYear: fy,

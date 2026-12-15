@@ -202,7 +202,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
                     </div>
                     <div className="mt-1.5 text-xs text-muted tabular-nums">
                       {o.stage !== "受注" && o.stage !== "失注" && `確度 ${o.probability}%・`}
-                      {yen(o.unitPrice)} × {o.months}か月・
+                      {o.amountOverride != null
+                        ? `案件金額を個別設定（計算上は ${yen(o.seats * o.unitPrice * o.months)}）・`
+                        : `${yen(o.unitPrice)} × ${o.months}か月・`}
                       {o.wonDate ? `受注日 ${formatDate(o.wonDate)}・契約開始 ` : `受注予定 ${formatDate(o.expectedCloseDate)}・契約開始予定 `}
                       {formatDate(o.expectedStartDate)}（{fyLabel(o.fiscalYear)}）・担当 {userName(users, o.ownerId)}
                     </div>
@@ -242,7 +244,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
                       <span className="ml-auto text-base font-black tabular-nums">{n(e.seats)}人　{yen(e.amount)}</span>
                     </div>
                     <div className="mt-1.5 text-xs text-muted tabular-nums">
-                      実利用 {e.activeUsers != null ? `${n(e.activeUsers)}人` : "—"}・単価 {yen(e.unitPrice)} × {e.months}か月・{fyLabel(e.fiscalYear)}・担当 {userName(users, e.ownerId)}
+                      実利用 {e.activeUsers != null ? `${n(e.activeUsers)}人` : "—"}・{e.amountOverride != null ? `契約金額を個別設定（計算上は ${yen(e.seats * e.unitPrice * e.months)}）` : `単価 ${yen(e.unitPrice)} × ${e.months}か月`}・{fyLabel(e.fiscalYear)}・担当 {userName(users, e.ownerId)}
                     </div>
                     {e.churnReason && <p className="mt-1 text-xs text-ink-2">解約理由：{e.churnReason}</p>}
                     {e.memo && <p className="mt-1 whitespace-pre-wrap text-xs text-ink-2">{e.memo}</p>}

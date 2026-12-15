@@ -73,6 +73,7 @@ export function OpportunityFields({ o, users, me, engagements, stageOverride }: 
         <Field label="利用人数 *"><input name="seats" type="number" min={0} required defaultValue={o?.seats} className={inputCls} /></Field>
         <Field label="単価（円/人/月・税込）*"><input name="unitPrice" type="number" min={0} required defaultValue={o?.unitPrice} className={inputCls} /></Field>
         <Field label="契約月数 *"><input name="months" type="number" min={1} required defaultValue={o?.months ?? 12} className={inputCls} /></Field>
+        <Field label="案件金額（円・税込・任意）"><input name="amountOverride" type="number" min={0} defaultValue={o?.amountOverride ?? ""} placeholder="特殊な金額のときだけ入力" className={inputCls} /></Field>
         <Field label="受注予定日 *"><input name="expectedCloseDate" type="date" required defaultValue={o?.expectedCloseDate} className={inputCls} /></Field>
         <Field label="契約開始予定日 *（年度判定に使用）"><input name="expectedStartDate" type="date" required defaultValue={o?.expectedStartDate} className={inputCls} /></Field>
         <Field label="元Engagement（更新・アップセル時）">
@@ -81,7 +82,7 @@ export function OpportunityFields({ o, users, me, engagements, stageOverride }: 
         <Field label="失注・保留理由（失注・保留のとき必須）" wide><textarea name="lostReason" rows={2} defaultValue={o?.lostReason ?? ""} className={inputCls} /></Field>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={o?.memo ?? ""} className={inputCls} /></Field>
       </div>
-      <p className="mt-2 text-xs text-muted">金額は「利用人数 × 単価 × 契約月数」で自動計算されます。ステージを受注にすると Engagement が自動で作られます。</p>
+      <p className="mt-2 text-xs text-muted">金額は「利用人数 × 単価 × 契約月数」で自動計算されます。案件金額を入力したときだけ、その金額を正とします。ステージを受注にすると Engagement が自動で作られます。</p>
       <div className="mt-3 flex flex-wrap items-center gap-2"><Button>{o ? "保存" : "追加"}</Button><CancelButton /></div>
     </>
   );
@@ -97,12 +98,13 @@ export function EngagementFields({ e, users }: { e: Engagement; users: User[] })
         <Field label="実利用人数"><input name="activeUsers" type="number" min={0} defaultValue={e.activeUsers ?? ""} className={inputCls} /></Field>
         <Field label="単価（円/人/月・税込）*"><input name="unitPrice" type="number" min={0} required defaultValue={e.unitPrice} className={inputCls} /></Field>
         <Field label="契約月数 *"><input name="months" type="number" min={1} required defaultValue={e.months} className={inputCls} /></Field>
+        <Field label="契約金額（円・税込・任意）"><input name="amountOverride" type="number" min={0} defaultValue={e.amountOverride ?? ""} placeholder="特殊な金額のときだけ入力" className={inputCls} /></Field>
         <Field label="契約開始日 *"><input name="startDate" type="date" required defaultValue={e.startDate} className={inputCls} /></Field>
         <Field label="契約終了日（空欄なら自動計算）"><input name="endDate" type="date" defaultValue={e.endDate} className={inputCls} /></Field>
         <Field label="解約理由（更新しなかった場合）" wide><textarea name="churnReason" rows={2} defaultValue={e.churnReason ?? ""} className={inputCls} /></Field>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={e.memo ?? ""} className={inputCls} /></Field>
       </div>
-      <p className="mt-2 text-xs text-muted">契約月数や開始日を変えた場合は、契約終了日を空欄にして保存すると再計算されます。</p>
+      <p className="mt-2 text-xs text-muted">契約金額を入力したときだけ、「契約人数 × 単価 × 契約月数」ではなくその金額を正とします。契約月数や開始日を変えた場合は、契約終了日を空欄にして保存すると再計算されます。</p>
       <div className="mt-3 flex flex-wrap items-center gap-2"><Button>保存</Button><CancelButton /></div>
     </>
   );
