@@ -20,6 +20,8 @@ export const PROBABILITIES = [10, 30, 50, 70, 90] as const;
 export const BINARY_THRESHOLD = 50;
 export const RENEWAL_DEFAULT_PROBABILITY = 30;
 export const RENEWAL_LEAD_MONTHS = 6;
+/** 「更新提案の準備」ネクストアクションの期日：更新案件の受注予定日の何か月前か */
+export const RENEWAL_PREP_MONTHS_BEFORE_CLOSE = 2;
 
 export const OPP_TYPES = ["新規", "更新", "アップセル"] as const;
 export type OppType = (typeof OPP_TYPES)[number];

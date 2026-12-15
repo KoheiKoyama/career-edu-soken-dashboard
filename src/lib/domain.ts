@@ -15,6 +15,7 @@ import { addDays, addMonths, contractEndDate, fiscalYearOf, todayJST } from "./d
 import {
   RENEWAL_DEFAULT_PROBABILITY,
   RENEWAL_LEAD_MONTHS,
+  RENEWAL_PREP_MONTHS_BEFORE_CLOSE,
   type OppStage,
 } from "./options";
 
@@ -251,7 +252,9 @@ async function maybeCreateRenewal(tx: Tx, eng: Engagement, today: string) {
     after: "リード",
     actor: null,
   });
-  const due = addDays(today, 14) < eng.endDate ? addDays(today, 14) : eng.endDate;
+  // 期日は更新案件の受注予定日（＝契約終了日）の2か月前。すでに過ぎている場合は今日にする
+  const twoMonthsBefore = addMonths(opp.expectedCloseDate, -RENEWAL_PREP_MONTHS_BEFORE_CLOSE);
+  const due = twoMonthsBefore < today ? today : twoMonthsBefore;
   await tx.insert(nextActions).values({
     accountId: eng.accountId,
     opportunityId: opp.id,
