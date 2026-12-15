@@ -5,11 +5,14 @@ import { loadAccountRows, loadDashboard, userName, type Sum } from "@/lib/querie
 import { runDailyJobs } from "@/lib/domain";
 import { canEdit, getCurrentUser } from "@/lib/session";
 import { OPP_STAGES, ENG_STATUSES } from "@/lib/options";
-import { AccountLink, Card, Empty, Kpi, Person, StageBadge, Sticker, Sub, Triple, Warn, filterCls, palette, primaryBtnCls } from "@/components/ui";
+import { AccountLink, Card, Empty, Kpi, StageBadge, Sticker, Sub, Triple, TypeTag, Warn, filterCls, palette, primaryBtnCls } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-type SP = { fy?: string; q?: string; owner?: string; stage?: string; focus?: string; alert?: string; sort?: string };
+type SP = { fy?: string; q?: string; owner?: string; stage?: string; focus?: string; alert?: string; sort?: string; has?: string };
+
+/** 「更新まで○日」タグを出す・「更新が近い」で絞り込む日数（更新案件の自動作成と同じ6か月） */
+const RENEW_SOON_DAYS = 183;
 
 const n = (v: number) => v.toLocaleString("ja-JP");
 
@@ -38,12 +41,18 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
   if (sp.sort === "due")
     list = [...list].sort((a, b) => (a.nextAction?.dueDate ?? "9999").localeCompare(b.nextAction?.dueDate ?? "9999"));
   if (sp.sort === "amount") list = [...list].sort((a, b) => b.activeAmount - a.activeAmount);
+  if (sp.sort === "pipeline") list = [...list].sort((a, b) => b.openAmount - a.openAmount);
+  if (sp.sort === "renew")
+    list = [...list].sort((a, b) => (a.activeEnd ?? "9999").localeCompare(b.activeEnd ?? "9999"));
+  if (sp.has === "eng") list = list.filter((r) => r.activeEngs.length > 0);
+  if (sp.has === "opp") list = list.filter((r) => r.openOpps.length > 0);
+  if (sp.has === "renew") list = list.filter((r) => r.activeEnd && daysBetween(today, r.activeEnd) <= RENEW_SOON_DAYS);
 
   const overdueCount = rows.filter((r) => r.overdue).length;
   const noActionCount = rows.filter((r) => r.needsAction).length;
   const focusExpiredCount = rows.filter((r) => r.focusExpired).length;
   const fyOptions = [currentFy - 1, currentFy, currentFy + 1, currentFy + 2];
-  const filtered = !!(sp.q || sp.owner || sp.stage || sp.focus || sp.alert || sp.sort);
+  const filtered = !!(sp.q || sp.owner || sp.stage || sp.focus || sp.alert || sp.sort || sp.has);
 
   return (
     <div className="flex flex-col gap-6">
@@ -151,7 +160,7 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
         </div>
         <form className="mt-4 flex flex-wrap items-center gap-2" action="/">
           <input type="hidden" name="fy" value={fy} />
-          <label className="flex w-72 items-center gap-2 rounded-full border-2 border-line bg-bg px-4 py-1.5">
+          <label className="flex w-56 items-center gap-2 rounded-full border-2 border-line bg-bg px-4 py-1.5">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6F66" strokeWidth="2.4" strokeLinecap="round">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-4-4" />
@@ -170,6 +179,14 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
             <option value="">並び順：学校名</option>
             <option value="due">並び順：期日</option>
             <option value="amount">並び順：契約金額</option>
+            <option value="pipeline">並び順：案件金額</option>
+            <option value="renew">並び順：更新が近い順</option>
+          </select>
+          <select name="has" defaultValue={sp.has ?? ""} className={filterCls}>
+            <option value="">表示：すべての学校</option>
+            <option value="eng">表示：契約中のみ</option>
+            <option value="opp">表示：案件ありのみ</option>
+            <option value="renew">表示：更新が近い（6か月以内）</option>
           </select>
           <label className={`${filterCls} flex cursor-pointer items-center gap-1.5`}>
             <input type="checkbox" name="focus" value="1" defaultChecked={!!sp.focus} className="accent-brand" />★ Focusのみ
@@ -178,58 +195,98 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
           {filtered && <Link href={`/?fy=${fy}#accounts`} className="text-xs font-bold text-muted underline">解除</Link>}
         </form>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[960px] border-separate border-spacing-0 text-sm">
+          <table className="w-full min-w-[1100px] border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-left text-xs text-muted">
-                <th className="w-8 px-3 py-2 font-bold"></th>
-                <th className="px-3 py-2 font-bold">学校名</th>
-                <th className="px-3 py-2 font-bold">地域</th>
-                <th className="px-3 py-2 font-bold">担当</th>
+                <th className="w-[22%] px-3 py-2 font-bold">学校</th>
+                <th className="w-[24%] px-3 py-2 font-bold">契約中（Engagement）</th>
+                <th className="w-[30%] px-3 py-2 font-bold">案件（Opportunity）</th>
                 <th className="px-3 py-2 font-bold">ネクストアクション</th>
-                <th className="px-3 py-2 text-right font-bold">Active Engagement（人数・金額・期間）</th>
               </tr>
             </thead>
             <tbody>
               {list.map((r) => {
-                const due = r.nextAction?.dueDate;
-                const diff = due ? daysBetween(today, due) : 0;
                 const td = "border-t-2 border-dashed border-dash px-3 py-3 align-top";
                 return (
                   <tr key={r.id} className="hover:bg-bg/60">
-                    <td className={`${td} text-lg text-[#E2B53A]`}>{r.focus ? <span title={r.focusComment ?? "Focus"}>★</span> : ""}</td>
+                    {/* 学校 */}
                     <td className={td}>
-                      <AccountLink id={r.id} name={r.name} />
-                      {r.focusExpired && <div className="mt-1"><Warn tone="amber">Focus期限切れ</Warn></div>}
-                    </td>
-                    <td className={`${td} text-ink-2`}>{r.prefecture}{r.city ? ` ${r.city}` : ""}</td>
-                    <td className={td}><Person name={userName(d.users, r.ownerId)} /></td>
-                    <td className={td}>
-                      {r.nextAction ? (
-                        <>
-                          <div className="font-bold">{r.nextAction.content}</div>
-                          <div className={`text-xs font-bold ${diff < 0 ? "text-alert" : "text-muted"}`}>
-                            {formatDate(r.nextAction.dueDate).slice(5)}・{diff < 0 ? `${-diff}日超過` : diff === 0 ? "今日" : `あと${diff}日`}
-                            {r.openActionCount > 1 && `（ほか${r.openActionCount - 1}件）`}
+                      <div className="flex items-start gap-1.5">
+                        {r.focus && <span title={r.focusComment ?? "Focus"} className="text-lg leading-5 text-[#E2B53A]">★</span>}
+                        <div className="min-w-0">
+                          <AccountLink id={r.id} name={r.name} />
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                            <span>{r.prefecture}{r.city ? ` ${r.city}` : ""}</span>
+                            <span>{userName(d.users, r.ownerId)}</span>
                           </div>
-                        </>
-                      ) : r.needsAction ? (
-                        <>
-                          <div className="font-bold">未設定</div>
-                          <div className="text-xs font-bold text-alert">ネクストアクションを追加してください</div>
-                        </>
-                      ) : (
+                          {r.focusExpired && <div className="mt-1"><Warn tone="amber">Focus期限切れ</Warn></div>}
+                        </div>
+                      </div>
+                    </td>
+                    {/* 契約中 */}
+                    <td className={td}>
+                      {r.activeEngs.length === 0 ? (
                         <span className="text-muted">—</span>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          {r.activeEngs.slice(0, 2).map((e) => {
+                            const left = daysBetween(today, e.endDate);
+                            return (
+                              <div key={e.id}>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <StageBadge stage={e.status} />
+                                  <span className="font-black tabular-nums">{n(e.seats)}人 {yen(e.amount)}</span>
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted tabular-nums">
+                                  {formatDate(e.startDate)}〜{formatDate(e.endDate)}
+                                  {left <= RENEW_SOON_DAYS && <span className="rounded-full bg-[#FFF3CC] px-2 py-0.5 font-black text-sun-ink">更新まで{left}日</span>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {r.activeEngs.length > 2 && <span className="text-xs font-bold text-muted">ほか{r.activeEngs.length - 2}件</span>}
+                        </div>
                       )}
                     </td>
-                    <td className={`${td} whitespace-nowrap text-right tabular-nums`}>
-                      {r.activeStart ? (
-                        <>
-                          <div className="font-black">
-                            <span className="mr-3 font-bold text-ink-2">{n(r.activeSeats)}人</span>
-                            {yen(r.activeAmount)}
-                          </div>
-                          <div className="text-xs text-muted">{formatDate(r.activeStart)}〜{formatDate(r.activeEnd)}</div>
-                        </>
+                    {/* 案件 */}
+                    <td className={td}>
+                      {r.openOpps.length === 0 ? (
+                        <span className="text-muted">—</span>
+                      ) : (
+                        <div className="flex flex-col gap-1.5">
+                          {r.openOpps.slice(0, 2).map((o) => (
+                            <div key={o.id} className="flex flex-wrap items-center gap-1.5">
+                              <StageBadge stage={o.stage} />
+                              <TypeTag type={o.type} />
+                              <span className="font-black tabular-nums">{n(o.seats)}人 {yen(o.amount)}</span>
+                              <span className="text-xs font-bold text-muted">{o.probability}%</span>
+                            </div>
+                          ))}
+                          {r.openOpps.length > 2 && <span className="text-xs font-bold text-muted">ほか{r.openOpps.length - 2}件</span>}
+                        </div>
+                      )}
+                    </td>
+                    {/* ネクストアクション */}
+                    <td className={td}>
+                      {r.nextAction ? (
+                        (() => {
+                          const diff = daysBetween(today, r.nextAction.dueDate);
+                          const cls = diff < 0 ? "bg-coral-soft text-coral-ink" : diff <= 3 ? "bg-[#FFF3CC] text-sun-ink" : "bg-mint-soft text-brand";
+                          return (
+                            <>
+                              <div className="font-bold">{r.nextAction.content}</div>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                                <span className={`rounded-full px-2 py-0.5 font-black tabular-nums ${cls}`}>
+                                  {formatDate(r.nextAction.dueDate).slice(5)}・{diff < 0 ? `${-diff}日超過` : diff === 0 ? "今日" : `あと${diff}日`}
+                                </span>
+                                <span className="font-bold text-ink-2">{userName(d.users, r.nextAction.ownerId)}</span>
+                                {r.openActionCount > 1 && <span className="text-muted">（ほか{r.openActionCount - 1}件）</span>}
+                              </div>
+                            </>
+                          );
+                        })()
+                      ) : r.needsAction ? (
+                        <Warn>ネクストアクション未設定</Warn>
                       ) : (
                         <span className="text-muted">—</span>
                       )}

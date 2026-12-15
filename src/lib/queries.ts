@@ -140,6 +140,8 @@ export type AccountRow = Account & {
   activeAmount: number;
   activeStart: string | null;
   activeEnd: string | null;
+  activeEngs: Engagement[];
+  openOpps: Opportunity[];
   needsAction: boolean;
   overdue: boolean;
   focusExpired: boolean;
@@ -186,6 +188,8 @@ export async function loadAccountRows(): Promise<AccountRow[]> {
       openAmount: ao.filter(isOpen).reduce((s, o) => s + o.amount, 0),
       openSeats: ao.filter(isOpen).reduce((s, o) => s + o.seats, 0),
       ...active(ae.filter((e) => e.startDate <= today && today <= e.endDate && e.status !== "契約終了")),
+      activeEngs: ae.filter((e) => e.startDate <= today && today <= e.endDate && e.status !== "契約終了").sort((a, b) => a.endDate.localeCompare(b.endDate)),
+      openOpps: ao.filter(isOpen).sort((a, b) => stageRank(b.stage) - stageRank(a.stage) || b.amount - a.amount),
       needsAction: inProgress && an.length === 0,
       overdue: an.some((n) => n.dueDate < today),
       focusExpired: a.focus && !!a.focusDue && a.focusDue < today,
