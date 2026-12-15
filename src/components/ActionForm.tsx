@@ -90,3 +90,28 @@ export function AutoSubmitSelect({
     </div>
   );
 }
+
+/**
+ * 編集・追加フォームを閉じる「キャンセル」ボタン。
+ * 入力途中の内容を元に戻し、開いている「編集」「＋ 追加」を閉じる。
+ * 開閉式でない画面（アカウント追加など）では前の画面に戻る。
+ */
+export function CancelButton({ label = "キャンセル" }: { label?: string }) {
+  return (
+    <button
+      type="button"
+      className="rounded-full border-2 border-line bg-white px-4 py-1.5 text-sm font-bold text-ink-2 hover:bg-bg"
+      onClick={(e) => {
+        const details = e.currentTarget.closest("details");
+        if (!details) {
+          window.history.back();
+          return;
+        }
+        details.querySelectorAll("form").forEach((f) => f.reset());
+        details.open = false;
+      }}
+    >
+      {label}
+    </button>
+  );
+}

@@ -14,6 +14,7 @@ import {
 } from "@/lib/options";
 import { todayJST } from "@/lib/dates";
 import { Button, Field, Select, inputCls } from "./ui";
+import { CancelButton } from "./ActionForm";
 
 const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-4";
 const userOptions = (users: User[]) => users.filter((u) => u.active).map((u) => ({ value: u.id, label: u.name }));
@@ -35,7 +36,7 @@ export function AccountFields({ a, users, me }: { a?: Account; users: User[]; me
         <Field label="WebサイトURL"><input name="website" type="url" defaultValue={a?.website ?? ""} className={inputCls} /></Field>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={a?.memo ?? ""} className={inputCls} /></Field>
       </div>
-      <div className="mt-3"><Button>{a ? "保存" : "作成"}</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>{a ? "保存" : "作成"}</Button><CancelButton /></div>
     </>
   );
 }
@@ -53,7 +54,7 @@ export function ContactFields({ c }: { c?: Contact }) {
         <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink-2"><input type="checkbox" name="isPrimary" defaultChecked={c?.isPrimary} /> 主担当（窓口）</label>
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={c?.memo ?? ""} className={inputCls} /></Field>
       </div>
-      <div className="mt-3"><Button>{c ? "保存" : "追加"}</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>{c ? "保存" : "追加"}</Button><CancelButton /></div>
     </>
   );
 }
@@ -81,7 +82,7 @@ export function OpportunityFields({ o, users, me, engagements, stageOverride }: 
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={o?.memo ?? ""} className={inputCls} /></Field>
       </div>
       <p className="mt-2 text-xs text-muted">金額は「利用人数 × 単価 × 契約月数」で自動計算されます。ステージを受注にすると Engagement が自動で作られます。</p>
-      <div className="mt-3"><Button>{o ? "保存" : "追加"}</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>{o ? "保存" : "追加"}</Button><CancelButton /></div>
     </>
   );
 }
@@ -102,7 +103,7 @@ export function EngagementFields({ e, users }: { e: Engagement; users: User[] })
         <Field label="メモ" wide><textarea name="memo" rows={2} defaultValue={e.memo ?? ""} className={inputCls} /></Field>
       </div>
       <p className="mt-2 text-xs text-muted">契約月数や開始日を変えた場合は、契約終了日を空欄にして保存すると再計算されます。</p>
-      <div className="mt-3"><Button>保存</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>保存</Button><CancelButton /></div>
     </>
   );
 }
@@ -125,7 +126,7 @@ export function ActivityFields({ users, me, contacts, related }: { users: User[]
         </Field>
         <Field label="内容" wide><textarea name="body" rows={3} className={inputCls} /></Field>
       </div>
-      <div className="mt-3"><Button>記録</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>記録</Button><CancelButton /></div>
     </>
   );
 }
@@ -140,7 +141,7 @@ export function NextActionFields({ n, users, me, related }: { n?: NextAction; us
         <Field label="期日 *"><input name="dueDate" type="date" required defaultValue={n?.dueDate} className={inputCls} /></Field>
         <Field label="関連案件"><Select name="related" options={related} defaultValue={rel} blank="—" /></Field>
       </div>
-      <div className="mt-3"><Button>{n ? "保存" : "追加"}</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>{n ? "保存" : "追加"}</Button><CancelButton /></div>
     </>
   );
 }

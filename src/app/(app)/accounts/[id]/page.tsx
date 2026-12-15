@@ -4,7 +4,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, activities, contacts, engagements, nextActions, opportunities, stageHistory } from "@/db/schema";
 import * as A from "@/app/actions";
-import { ActionForm } from "@/components/ActionForm";
+import { ActionForm, CancelButton } from "@/components/ActionForm";
 import { AccountFields, ActivityFields, ContactFields, EngagementFields, NextActionFields, OpportunityFields, type RelatedOption } from "@/components/forms";
 import { Avatar, Button, Card, Disclosure, Empty, Field, StageBadge, Sticker, Sub, TypeTag, Warn, checkCircleCls, inputCls } from "@/components/ui";
 import { daysBetween, formatDate, formatDateTime, fyLabel, todayJST } from "@/lib/dates";
@@ -324,7 +324,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
                       <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="focus" defaultChecked={account.focus} className="accent-brand" /> Focus にする</label>
                       <Field label="Focusコメント"><textarea name="focusComment" rows={2} defaultValue={account.focusComment ?? ""} className={inputCls} /></Field>
                       <Field label="Focus期限"><input type="date" name="focusDue" defaultValue={account.focusDue ?? ""} className={inputCls} /></Field>
-                      <div><Button>保存</Button></div>
+                      <div className="flex flex-wrap items-center gap-2"><Button>保存</Button><CancelButton /></div>
                     </div>
                   </ActionForm>
                 </Disclosure>

@@ -2,7 +2,7 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { targets } from "@/db/schema";
 import { runJobsNow, upsertTarget, upsertUser } from "@/app/actions";
-import { ActionForm } from "@/components/ActionForm";
+import { ActionForm, CancelButton } from "@/components/ActionForm";
 import { Button, Card, Disclosure, Field, Select, inputCls } from "@/components/ui";
 import { fiscalYearOf, fyLabel, todayJST } from "@/lib/dates";
 import { people, yen } from "@/lib/format";
@@ -42,7 +42,7 @@ export default async function SettingsPage() {
                   <Field label="目標契約人数 *"><input name="targetSeats" type="number" min={0} required className={inputCls} /></Field>
                   <Field label="目標金額（任意）"><input name="targetAmount" type="number" min={0} className={inputCls} /></Field>
                 </div>
-                <div className="mt-3"><Button>保存</Button></div>
+                <div className="mt-3 flex flex-wrap items-center gap-2"><Button>保存</Button><CancelButton /></div>
               </ActionForm>
             </Disclosure>
           </div>
@@ -101,7 +101,7 @@ function UserFields(p: { id?: string; name?: string; email?: string; role?: stri
         <Field label="権限 *"><Select name="role" options={ROLES} defaultValue={p.role ?? "編集"} /></Field>
         <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} /> 有効</label>
       </div>
-      <div className="mt-3"><Button>保存</Button></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button>保存</Button><CancelButton /></div>
     </>
   );
 }
