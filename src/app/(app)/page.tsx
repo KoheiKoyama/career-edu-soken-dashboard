@@ -184,7 +184,6 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
                 <th className="w-8 px-3 py-2 font-bold"></th>
                 <th className="px-3 py-2 font-bold">学校名</th>
                 <th className="px-3 py-2 font-bold">地域</th>
-                <th className="px-3 py-2 font-bold">ステージ</th>
                 <th className="px-3 py-2 font-bold">担当</th>
                 <th className="px-3 py-2 font-bold">ネクストアクション</th>
                 <th className="px-3 py-2 text-right font-bold">進行中の案件（人数・金額）</th>
@@ -203,7 +202,6 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
                       {r.focusExpired && <div className="mt-1"><Warn tone="amber">Focus期限切れ</Warn></div>}
                     </td>
                     <td className={`${td} text-ink-2`}>{r.prefecture}{r.city ? ` ${r.city}` : ""}</td>
-                    <td className={td}><StageBadge stage={r.currentStage} /></td>
                     <td className={td}><Person name={userName(d.users, r.ownerId)} /></td>
                     <td className={td}>
                       {r.nextAction ? (
