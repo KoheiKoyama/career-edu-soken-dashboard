@@ -126,7 +126,7 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
             <UpsellLine label="Binary Backlog" s={d.upsellBinary} />
             <UpsellLine label="All Backlog" s={d.upsellAll} />
           </Card>
-          <Card title="もうすぐ更新（6か月以内）" tone="sun">
+          <Card title="もうすぐ更新（3か月以内）" tone="sun">
             {d.renewals.length === 0 ? (
               <Empty>該当なし</Empty>
             ) : (

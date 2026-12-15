@@ -99,7 +99,7 @@ export async function loadDashboard(fy: number) {
   );
   const lostThisMonth = sum([...lostIds].map((id) => oppById.get(id)).filter((o): o is Opportunity => !!o));
 
-  const horizon = addMonths(today, 6);
+  const horizon = addMonths(today, 3); // 「もうすぐ更新」は3か月以内
   const renewals = engs
     .filter((e) => e.status !== "契約終了" && e.endDate >= today && e.endDate <= horizon)
     .sort((a, b) => a.endDate.localeCompare(b.endDate));

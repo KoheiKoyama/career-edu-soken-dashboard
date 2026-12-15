@@ -15,6 +15,13 @@
       "when": 1797329267494,
       "tag": "0001_amount_override",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797330167525,
+      "tag": "0002_fix_renewal_prep_due",
+      "breakpoints": true
     }
   ]
 }
