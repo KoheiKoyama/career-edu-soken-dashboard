@@ -135,6 +135,11 @@ export type AccountRow = Account & {
   openActionCount: number;
   openAmount: number;
   openSeats: number;
+  /** 今日が契約期間内の Engagement（契約終了を除く）の合計と期間 */
+  activeSeats: number;
+  activeAmount: number;
+  activeStart: string | null;
+  activeEnd: string | null;
   needsAction: boolean;
   overdue: boolean;
   focusExpired: boolean;
@@ -149,6 +154,15 @@ export function currentStageOf(opps: Opportunity[], engs: Engagement[]): string 
   if (latestEng) return latestEng.status;
   const latestOpp = [...opps].sort((a, b) => +b.updatedAt - +a.updatedAt)[0];
   return latestOpp?.stage ?? "未着手";
+}
+
+function active(engs: Engagement[]) {
+  return {
+    activeSeats: engs.reduce((s, e) => s + e.seats, 0),
+    activeAmount: engs.reduce((s, e) => s + e.amount, 0),
+    activeStart: engs.map((e) => e.startDate).sort()[0] ?? null,
+    activeEnd: engs.map((e) => e.endDate).sort().at(-1) ?? null,
+  };
 }
 
 export async function loadAccountRows(): Promise<AccountRow[]> {
@@ -171,6 +185,7 @@ export async function loadAccountRows(): Promise<AccountRow[]> {
       openActionCount: an.length,
       openAmount: ao.filter(isOpen).reduce((s, o) => s + o.amount, 0),
       openSeats: ao.filter(isOpen).reduce((s, o) => s + o.seats, 0),
+      ...active(ae.filter((e) => e.startDate <= today && today <= e.endDate && e.status !== "契約終了")),
       needsAction: inProgress && an.length === 0,
       overdue: an.some((n) => n.dueDate < today),
       focusExpired: a.focus && !!a.focusDue && a.focusDue < today,

@@ -37,7 +37,7 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
   if (sp.alert === "focus") list = list.filter((r) => r.focusExpired);
   if (sp.sort === "due")
     list = [...list].sort((a, b) => (a.nextAction?.dueDate ?? "9999").localeCompare(b.nextAction?.dueDate ?? "9999"));
-  if (sp.sort === "amount") list = [...list].sort((a, b) => b.openAmount - a.openAmount);
+  if (sp.sort === "amount") list = [...list].sort((a, b) => b.activeAmount - a.activeAmount);
 
   const overdueCount = rows.filter((r) => r.overdue).length;
   const noActionCount = rows.filter((r) => r.needsAction).length;
@@ -169,7 +169,7 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
           <select name="sort" defaultValue={sp.sort ?? ""} className={filterCls}>
             <option value="">並び順：学校名</option>
             <option value="due">並び順：期日</option>
-            <option value="amount">並び順：進行中の金額</option>
+            <option value="amount">並び順：契約金額</option>
           </select>
           <label className={`${filterCls} flex cursor-pointer items-center gap-1.5`}>
             <input type="checkbox" name="focus" value="1" defaultChecked={!!sp.focus} className="accent-brand" />★ Focusのみ
@@ -186,7 +186,7 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
                 <th className="px-3 py-2 font-bold">地域</th>
                 <th className="px-3 py-2 font-bold">担当</th>
                 <th className="px-3 py-2 font-bold">ネクストアクション</th>
-                <th className="px-3 py-2 text-right font-bold">進行中の案件（人数・金額）</th>
+                <th className="px-3 py-2 text-right font-bold">Active Engagement（人数・金額・期間）</th>
               </tr>
             </thead>
             <tbody>
@@ -221,14 +221,17 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
                         <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className={`${td} whitespace-nowrap text-right font-black tabular-nums`}>
-                      {r.openAmount ? (
+                    <td className={`${td} whitespace-nowrap text-right tabular-nums`}>
+                      {r.activeStart ? (
                         <>
-                          <span className="mr-3 font-bold text-ink-2">{n(r.openSeats)}人</span>
-                          {yen(r.openAmount)}
+                          <div className="font-black">
+                            <span className="mr-3 font-bold text-ink-2">{n(r.activeSeats)}人</span>
+                            {yen(r.activeAmount)}
+                          </div>
+                          <div className="text-xs text-muted">{formatDate(r.activeStart)}〜{formatDate(r.activeEnd)}</div>
                         </>
                       ) : (
-                        "—"
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                   </tr>
