@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { daysBetween, fiscalYearOf, formatDate, fyLabel, todayJST } from "@/lib/dates";
+import { contractEndDate, daysBetween, fiscalYearOf, formatDate, fyLabel, todayJST } from "@/lib/dates";
 import { pct, yen, yenShort } from "@/lib/format";
 import { loadAccountRows, loadDashboard, userName, type Sum } from "@/lib/queries";
 import { runDailyJobs } from "@/lib/domain";
@@ -253,13 +253,18 @@ export default async function TopPage({ searchParams }: { searchParams: Promise<
                       {r.openOpps.length === 0 ? (
                         <span className="text-muted">—</span>
                       ) : (
-                        <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-2">
                           {r.openOpps.slice(0, 2).map((o) => (
-                            <div key={o.id} className="flex flex-wrap items-center gap-1.5">
-                              <StageBadge stage={o.stage} />
-                              <TypeTag type={o.type} />
-                              <span className="font-black tabular-nums">{n(o.seats)}人 {yen(o.amount)}</span>
-                              <span className="text-xs font-bold text-muted">{o.probability}%</span>
+                            <div key={o.id}>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <StageBadge stage={o.stage} />
+                                <TypeTag type={o.type} />
+                                <span className="font-black tabular-nums">{n(o.seats)}人 {yen(o.amount)}</span>
+                                <span className="text-xs font-bold text-muted">{o.probability}%</span>
+                              </div>
+                              <div className="mt-0.5 text-xs text-muted tabular-nums">
+                                {formatDate(o.expectedStartDate)}〜{formatDate(contractEndDate(o.expectedStartDate, o.months))}
+                              </div>
                             </div>
                           ))}
                           {r.openOpps.length > 2 && <span className="text-xs font-bold text-muted">ほか{r.openOpps.length - 2}件</span>}
